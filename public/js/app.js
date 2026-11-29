@@ -77,9 +77,14 @@ function sums(r) {
   return { shared, p, tot: shared + p[0] + p[1] };
 }
 /* > 0: la persona 1 (slot 1) deve alla persona 0 */
+/* quota (0..1) delle righe in comuni a carico di "slot" per lo scontrino r */
+function houseShare0() { const v = S.house && S.house.share0; return v === null || v === undefined || v === "" ? 50 : Math.min(100, Math.max(0, num(v))); }
+function receiptShare0(r) { return r && r.share0 !== null && r.share0 !== undefined && r.share0 !== "" ? Math.min(100, Math.max(0, num(r.share0))) : houseShare0(); }
+function shareOf(r, slot) { const p0 = receiptShare0(r) / 100; return slot === 0 ? p0 : 1 - p0; }
+function pctLabel(p0) { const a = Math.round(p0 * 10) / 10, b = Math.round((100 - p0) * 10) / 10; return a + "/" + b; }
 function balance() {
   let b = 0;
-  for (const r of S.receipts) { const { shared, p } = sums(r); const P = r.paid_by === 1 ? 1 : 0, O = 1 - P; const owed = shared / 2 + p[O]; b += P === 0 ? owed : -owed; }
+  for (const r of S.receipts) { const { shared, p } = sums(r); const P = r.paid_by === 1 ? 1 : 0, O = 1 - P; const owed = shared * shareOf(r, O) + p[O]; b += P === 0 ? owed : -owed; }
   for (const s of S.settles) { const a = num(s.amount); b += s.from_slot === 1 ? -a : a; }
   return b;
 }
@@ -141,7 +146,7 @@ async function loadHouse() {
   const { data, error } = await sb.from("households").select("*").eq("id", S.member.household_id).single(); if (error) throw error; S.house = data;
   const m = await sb.from("members").select("slot").eq("household_id", S.member.household_id); S.partnerJoined = !m.error && m.data.length >= 2;
 }
-async function loadReceipts() { S.receipts = (await fetchAll("receipts", "id,store,date,total,paid_by,lines,created_at", "date")).map(r => ({ ...r, total: num(r.total) })); }
+async function loadReceipts() { S.receipts = (await fetchAll("receipts", "id,store,date,total,paid_by,share0,lines,created_at", "date")).map(r => ({ ...r, total: num(r.total), share0: r.share0 == null ? null : num(r.share0) })); }
 async function loadSettles() { S.settles = (await fetchAll("settlements", "id,from_slot,amount,date,created_at", "date")).map(s => ({ ...s, amount: num(s.amount) })); }
 async function loadRules() { const rows = await fetchAll("category_rules", "key,cat", null); S.rules = rows.map(r => [r.key, r.cat]); }
 async function reloadAll(throwOnErr) {
@@ -332,6 +337,7 @@ function homeView() {
   ${alerts}
   ${invite}
   <div class="card"><h3>${esc(t("monthShared"))}</h3><div class="big num" style="font-size:28px">${esc(money(st.shared))}</div>
+  <div class="small muted">${esc(t("splitInUse", { s: t("splitLabel", { a: N[0], pa: Math.round(houseShare0() * 10) / 10, b: N[1], pb: Math.round((100 - houseShare0()) * 10) / 10 }) }))}</div>
   <div class="split2" style="margin-top:12px">${[0, 1].map(i => `<div class="mini"><div class="l"><span class="pill p${i}">${esc(N[i])}</span></div><div class="v" style="margin-top:6px">${esc(money(st.paid[i]))}</div><div class="l">${esc(st.cnt[i] === 1 ? t("paid1") : t("paidN", { n: st.cnt[i] }))}</div></div>`).join("")}</div>
   ${(st.pers[0] || st.pers[1]) ? `<div class="small muted" style="margin-top:10px">${esc(t("personalExcl", { a: N[0], va: money(st.pers[0]), b: N[1], vb: money(st.pers[1]) }))}</div>` : ""}
   </div>
@@ -415,6 +421,11 @@ function settingsView() {
   <label class="f" for="sn1">${esc(t("person2"))}<input class="t" id="sn1" value="${esc(N[1])}" maxlength="24"></label>
   <button class="btn" data-act="savenames">${esc(t("saveNames"))}</button></div></div>
   <div class="card"><h3>${esc(t("currency"))}</h3><select class="t" id="curSel" aria-label="${esc(t("currency"))}">${CURRENCIES.concat(CURRENCIES.includes(cur()) ? [] : [cur()]).map(c => `<option ${c === cur() ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+  <div class="card"><h3>${esc(t("splitT"))}</h3><div class="small muted" style="margin-bottom:10px">${esc(t("splitText"))}</div>
+  <div class="seg seg3" role="group">${[50, 60, 70].map(p => `<button data-act="splitpreset" data-p="${p}" aria-pressed="${houseShare0() === p}">${p}/${100 - p}</button>`).join("")}</div>
+  <label class="f" for="splitPct" style="margin-top:10px">${esc(t("splitPctOf", { a: N[0] }))}<input class="t num" id="splitPct" inputmode="decimal" value="${houseShare0()}"></label>
+  <div class="small muted" id="splitPreview" style="margin-top:6px">${esc(t("splitLabel", { a: N[0], pa: houseShare0(), b: N[1], pb: Math.round((100 - houseShare0()) * 10) / 10 }))}</div>
+  <button class="btn" style="margin-top:10px" data-act="savesplit">${esc(t("saveSplit"))}</button></div>
   <div class="card"><h3>${esc(t("budgetsT"))}</h3><div class="small muted" style="margin-bottom:10px">${esc(t("budgetsText", { c: cur() }))}</div>
   <div class="stack">${CAT_KEYS.map(k => `<label class="f" for="bud-${k}" style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px"><span style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500"><i class="dot" style="background:${catColor(k)}"></i>${esc(catName(k))}</span><input class="t num" id="bud-${k}" data-bud="${k}" inputmode="decimal" placeholder="${esc(t("noLimit"))}" value="${budgets()[k] ? budgets()[k].toFixed(0) : ""}" style="max-width:130px;text-align:right"></label>`).join("")}</div>
   <button class="btn" style="margin-top:12px" data-act="savebudgets">${esc(t("saveBudgets"))}</button></div>
@@ -443,6 +454,8 @@ function onClick(ev) {
   else if (a === "lang") setLang(el.dataset.l);
   else if (a === "savenames") saveNames();
   else if (a === "savebudgets") saveBudgets();
+  else if (a === "splitpreset") { $("splitPct").value = el.dataset.p; previewSplit(); saveSplit(); }
+  else if (a === "savesplit") saveSplit();
   else if (a === "shareInvite") shareInvite();
   else if (a === "install") maybeShowInstall(true);
   else if (a === "csv") downloadCsv();
@@ -452,6 +465,7 @@ function onClick(ev) {
     S.member = null; S.house = null; S.receipts = []; S.settles = []; afterAuth();
   });
 }
+document.addEventListener("input", ev => { if (ev.target && ev.target.id === "splitPct") previewSplit(); });
 async function onChange(ev) {
   if (ev.target.id === "curSel") {
     const { error } = await sb.from("households").update({ currency: ev.target.value }).eq("id", S.house.id);
@@ -463,6 +477,17 @@ async function saveNames() {
   document.activeElement && document.activeElement.blur();
   const { error } = await sb.from("households").update({ names: [n0.slice(0, 24), n1.slice(0, 24)] }).eq("id", S.house.id);
   if (error) toast(t("saveErr", { msg: error.message })); else { S.house.names = [n0, n1]; render(); toast(t("namesSaved")); }
+}
+function previewSplit() {
+  const N = names(), v = num($("splitPct").value), ok = $("splitPct").value.trim() !== "" && v >= 0 && v <= 100;
+  $("splitPreview").textContent = ok ? t("splitLabel", { a: N[0], pa: Math.round(v * 10) / 10, b: N[1], pb: Math.round((100 - v) * 10) / 10 }) : t("splitBad");
+}
+async function saveSplit() {
+  const raw = $("splitPct").value, v = num(raw);
+  if (raw.trim() === "" || v < 0 || v > 100) { toast(t("splitBad")); return; }
+  document.activeElement && document.activeElement.blur();
+  const { error } = await sb.from("households").update({ share0: r2(v) }).eq("id", S.house.id);
+  if (error) toast(t("saveErr", { msg: error.message })); else { S.house.share0 = r2(v); render(); toast(t("splitSaved")); }
 }
 async function saveBudgets() {
   const b = {}; document.querySelectorAll("[data-bud]").forEach(el => { const v = r2(num(el.value)); if (v > 0) b[el.dataset.bud] = v; });
@@ -594,7 +619,7 @@ function fromAI(res) {
 function blankReceipt() { return { store: "", date: today(), total: 0, paid_by: S.member.slot, lines: [{ orig: "", name: "", amount: 0, cat: "alimentari", who: "c" }] }; }
 
 /* ================= editor scontrino ================= */
-function openEditor(r, isNew) { E = { r, isNew, confirmDel: false }; renderEditor(); }
+function openEditor(r, isNew) { E = { r, isNew, confirmDel: false, customSplit: false }; renderEditor(); }
 function renderEditor() {
   const r = E.r, N = names();
   const l = layer(`<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="edT"><div class="in">
@@ -606,8 +631,9 @@ function renderEditor() {
    <label class="f" for="edTot">${esc(t("totalPaid", { c: cur() }))}<input class="t num" id="edTot" inputmode="decimal" value="${num(r.total).toFixed(2)}"></label>
   </div>
   <div style="margin-top:12px"><div class="small muted" style="font-weight:600;margin-bottom:6px">${esc(t("whoPaid"))}</div>
-  <div class="seg">${[0, 1].map(i => `<button class="p${i}" data-ed="payer" data-i="${i}" aria-pressed="${r.paid_by === i}">${esc(N[i])}</button>`).join("")}</div></div></div>
-  <div class="small muted" style="padding:0 4px">${esc(t("linesHelp", { c: t("commonShort"), ia: initial(0), ib: initial(1), a: N[0], b: N[1] }))}</div>
+  <div class="seg">${[0, 1].map(i => `<button class="p${i}" data-ed="payer" data-i="${i}" aria-pressed="${r.paid_by === i}">${esc(N[i])}</button>`).join("")}</div></div>
+  <div style="margin-top:12px">${splitPicker(r)}</div></div>
+  <div class="small muted" id="edHelp" style="padding:0 4px">${esc(t("linesHelp", { c: t("commonShort"), split: pctLabel(receiptShare0(r)), ia: initial(0), ib: initial(1), a: N[0], b: N[1] }))}</div>
   <div class="stack" id="edLines">${r.lines.map((x, i) => lineHtml(x, i)).join("")}</div>
   <button class="btn" data-ed="add">${esc(t("addLine"))}</button>
   <div class="card" id="edSum"></div>
@@ -617,6 +643,17 @@ function renderEditor() {
   $("edCancel").onclick = () => { E = null; closeLayer(); };
   $("edSave").onclick = saveEditor;
   updateSum();
+}
+const SPLIT_PRESETS = [50, 60, 40, 70, 30];
+function splitPicker(r) {
+  const N = names(), own = r.share0 !== null && r.share0 !== undefined;
+  const v = own ? num(r.share0) : null, isPreset = own && SPLIT_PRESETS.includes(v), custom = own && !isPreset || E.customSplit;
+  const lab = p0 => t("splitLabel", { a: N[0], pa: Math.round(p0 * 10) / 10, b: N[1], pb: Math.round((100 - p0) * 10) / 10 });
+  return `<label class="f" for="edSplit">${esc(t("splitReceipt"))}<select class="t" id="edSplit">
+  <option value="" ${!own && !E.customSplit ? "selected" : ""}>${esc(t("splitDefault", { s: lab(houseShare0()) }))}</option>
+  ${SPLIT_PRESETS.map(p => `<option value="${p}" ${isPreset && v === p && !E.customSplit ? "selected" : ""}>${esc(lab(p))}</option>`).join("")}
+  <option value="custom" ${custom ? "selected" : ""}>${esc(t("splitCustom"))}</option></select></label>
+  ${custom ? `<label class="f" for="edSplitPct" style="margin-top:8px">${esc(t("splitPctOf", { a: N[0] }))}<input class="t num" id="edSplitPct" inputmode="decimal" value="${own ? v : houseShare0()}"></label>` : ""}`;
 }
 function lineHtml(x, i) {
   const own = [["c", t("commonShort")], [0, initial(0)], [1, initial(1)]];
@@ -633,6 +670,13 @@ function edInput(ev) {
   if (el.id === "edShop") r.store = el.value;
   else if (el.id === "edDate") r.date = el.value;
   else if (el.id === "edTot") r.total = num(el.value);
+  else if (el.id === "edSplit") {
+    if (ev.type !== "change") return;
+    if (el.value === "custom") { E.customSplit = true; if (r.share0 === null || r.share0 === undefined) r.share0 = houseShare0(); }
+    else { E.customSplit = false; r.share0 = el.value === "" ? null : num(el.value); }
+    renderKeep(); return;
+  }
+  else if (el.id === "edSplitPct") { const v = num(el.value); if (el.value.trim() !== "" && v >= 0 && v <= 100) r.share0 = v; }
   else if (el.dataset.f) {
     const x = r.lines[+el.dataset.i]; if (!x) return;
     if (el.dataset.f === "name") x.name = el.value;
@@ -655,7 +699,8 @@ function edClick(ev) {
 function renderKeep() { const ov = document.querySelector(".overlay"); const y = ov ? ov.scrollTop : 0; renderEditor(); const nv = document.querySelector(".overlay"); if (nv) nv.scrollTop = y; }
 function updateSum() {
   const r = E.r, N = names(), s = sums(r), P = r.paid_by === 1 ? 1 : 0, O = 1 - P;
-  const diff = r2(num(r.total) - s.tot), owed = s.shared / 2 + s.p[O]; const el = $("edSum"); if (!el) return;
+  const help = $("edHelp"); if (help) help.textContent = t("linesHelp", { c: t("commonShort"), split: pctLabel(receiptShare0(r)), ia: initial(0), ib: initial(1), a: N[0], b: N[1] });
+  const diff = r2(num(r.total) - s.tot), owed = s.shared * shareOf(r, O) + s.p[O]; const el = $("edSum"); if (!el) return;
   el.innerHTML = `<div class="kv"><span>${esc(t("sumLines"))}</span><span class="num">${esc(money(s.tot))}</span></div>
   <div class="kv"><span>${esc(t("shared"))}</span><span class="num">${esc(money(s.shared))}</span></div>
   ${s.p[0] ? `<div class="kv"><span>${esc(t("onlyOf", { a: N[0] }))}</span><span class="num">${esc(money(s.p[0]))}</span></div>` : ""}
@@ -674,7 +719,7 @@ async function saveEditor() {
   if (!r.lines.length) { toast(t("needLine")); return; }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date || "")) r.date = today();
   const row = {
-    household_id: S.house.id, store: (r.store || "").trim() || t("receiptDefault"), date: r.date, total: r2(num(r.total)), paid_by: r.paid_by === 1 ? 1 : 0,
+    household_id: S.house.id, store: (r.store || "").trim() || t("receiptDefault"), date: r.date, total: r2(num(r.total)), paid_by: r.paid_by === 1 ? 1 : 0, share0: r.share0 === null || r.share0 === undefined ? null : r2(num(r.share0)),
     lines: r.lines.map(x => { const o = { orig: x.orig || "", name: (x.name || "").trim() || x.orig || t("item"), amount: r2(num(x.amount)), cat: validCat(x.cat), who: x.who === 0 || x.who === 1 ? x.who : "c" }; if (x.ai) o.ai = x.ai; return o; }),
     updated_at: new Date().toISOString()
   };
@@ -682,7 +727,7 @@ async function saveEditor() {
   const q = r.id ? sb.from("receipts").update(row).eq("id", r.id).select().single() : sb.from("receipts").insert(row).select().single();
   const { data, error } = await q;
   if (error) { btn.disabled = false; toast(t("saveErr", { msg: error.message })); return; }
-  const saved = { ...data, total: num(data.total) };
+  const saved = { ...data, total: num(data.total), share0: data.share0 == null ? null : num(data.share0) };
   S.receipts = S.receipts.filter(x => x.id !== saved.id).concat(saved);
   // impara dalle correzioni di categoria
   const map = new Map(S.rules), upserts = [];

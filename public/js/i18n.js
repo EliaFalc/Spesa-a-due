@@ -43,6 +43,9 @@ window.CAT_TEXT = {
 
 window.I18N = {
   it: {
+    splitT: "Divisione delle spese comuni", splitText: "Come dividete le righe in comune. Per esempio 60/40 se dividete in base allo stipendio. Vale per tutti gli scontrini, salvo quelli con una divisione propria.",
+    splitLabel: "{a} {pa}% · {b} {pb}%", splitPctOf: "Quota di {a} (%)", saveSplit: "Salva la divisione", splitSaved: "Divisione salvata", splitBad: "Inserisci un numero tra 0 e 100",
+    splitReceipt: "Divisione delle righe in comune", splitDefault: "Come da impostazioni ({s})", splitCustom: "Personalizzata…", splitInUse: "Divisione: {s}",
     budgetsT: "Budget mensile", budgetsText: "Imposta un limite di spesa comune al mese ({c}) per le categorie che volete tenere d'occhio. Lascia vuoto per nessun limite.", noLimit: "nessun limite",
     saveBudgets: "Salva i budget", budgetsSaved: "Budget salvati", budgetLeft: "restano {v}", budgetOverBy: "superato di {v}",
     budgetAlertOver: "{c}: budget superato di {v}", budgetAlertNear: "{c}: {p}% del budget già usato",
@@ -88,7 +91,7 @@ window.I18N = {
     errNet: "Impossibile raggiungere la funzione scan-receipt. Controlla la connessione e che la funzione sia pubblicata in Supabase.",
     errGeneric: "Qualcosa è andato storto.", detail: "Dettaglio",
     checkTitle: "Controlla lo scontrino", editTitle: "Modifica scontrino", store: "Negozio", storePh: "es. Migros", date: "Data", totalPaid: "Totale pagato {c}", whoPaid: "Chi ha pagato",
-    linesHelp: "Per ogni riga scegli categoria e di chi è. {c} = in comune (diviso a metà), {ia} / {ib} = solo di {a} / {b}.",
+    linesHelp: "Per ogni riga scegli categoria e di chi è. {c} = in comune (diviso {split}), {ia} / {ib} = solo di {a} / {b}.",
     product: "Prodotto", amountAria: "Importo", catAria: "Categoria", ownerGroup: "Di chi è", removeLine: "Elimina riga", addLine: "+ Aggiungi riga",
     sumLines: "Somma delle righe", shared: "In comune", onlyOf: "Solo {a}", diffWarn: "Le righe differiscono dal totale di {v}. Controlla gli importi oppure:", addDiff: "Aggiungi la differenza come riga",
     diffName: "Differenza dal totale", discountName: "Sconto non assegnato", thisReceipt: "Con questo scontrino {o} deve a {p} {v}.",
@@ -102,6 +105,9 @@ window.I18N = {
     instBtn: "Installa", later: "Non ora", never: "Non chiedere più"
   },
   fr: {
+    splitT: "Répartition des dépenses communes", splitText: "Comment vous partagez les lignes communes. Par exemple 60/40 selon les salaires. S'applique à tous les tickets, sauf ceux avec leur propre répartition.",
+    splitLabel: "{a} {pa} % · {b} {pb} %", splitPctOf: "Part de {a} (%)", saveSplit: "Enregistrer la répartition", splitSaved: "Répartition enregistrée", splitBad: "Saisis un nombre entre 0 et 100",
+    splitReceipt: "Répartition des lignes communes", splitDefault: "Selon les réglages ({s})", splitCustom: "Personnalisée…", splitInUse: "Répartition : {s}",
     budgetsT: "Budget mensuel", budgetsText: "Fixe une limite de dépenses communes par mois ({c}) pour les catégories à surveiller. Laisse vide pour aucune limite.", noLimit: "aucune limite",
     saveBudgets: "Enregistrer les budgets", budgetsSaved: "Budgets enregistrés", budgetLeft: "reste {v}", budgetOverBy: "dépassé de {v}",
     budgetAlertOver: "{c} : budget dépassé de {v}", budgetAlertNear: "{c} : vous avez déjà utilisé {p} % du budget",
@@ -147,7 +153,7 @@ window.I18N = {
     errNet: "Impossible de joindre la fonction scan-receipt. Vérifie la connexion et que la fonction est publiée dans Supabase.",
     errGeneric: "Un problème est survenu.", detail: "Détail",
     checkTitle: "Vérifie le ticket", editTitle: "Modifier le ticket", store: "Magasin", storePh: "ex. Coop", date: "Date", totalPaid: "Total payé {c}", whoPaid: "Qui a payé",
-    linesHelp: "Pour chaque ligne, choisis la catégorie et à qui elle appartient. {c} = commun (moitié-moitié), {ia} / {ib} = seulement {a} / {b}.",
+    linesHelp: "Pour chaque ligne, choisis la catégorie et à qui elle appartient. {c} = commun (partagé {split}), {ia} / {ib} = seulement {a} / {b}.",
     product: "Produit", amountAria: "Montant", catAria: "Catégorie", ownerGroup: "À qui", removeLine: "Supprimer la ligne", addLine: "+ Ajouter une ligne",
     sumLines: "Somme des lignes", shared: "En commun", onlyOf: "Seulement {a}", diffWarn: "Les lignes diffèrent du total de {v}. Vérifie les montants ou :", addDiff: "Ajouter la différence comme ligne",
     diffName: "Différence avec le total", discountName: "Rabais non attribué", thisReceipt: "Avec ce ticket, {o} doit {v} à {p}.",
@@ -161,6 +167,9 @@ window.I18N = {
     instBtn: "Installer", later: "Plus tard", never: "Ne plus demander"
   },
   en: {
+    splitT: "Shared cost split", splitText: "How you split the shared lines, e.g. 60/40 if you split by income. Applies to every receipt, except those with their own split.",
+    splitLabel: "{a} {pa}% · {b} {pb}%", splitPctOf: "{a}'s share (%)", saveSplit: "Save split", splitSaved: "Split saved", splitBad: "Enter a number between 0 and 100",
+    splitReceipt: "Split of the shared lines", splitDefault: "As in settings ({s})", splitCustom: "Custom…", splitInUse: "Split: {s}",
     budgetsT: "Monthly budget", budgetsText: "Set a monthly limit ({c}) on shared spending for the categories you want to watch. Leave empty for no limit.", noLimit: "no limit",
     saveBudgets: "Save budgets", budgetsSaved: "Budgets saved", budgetLeft: "{v} left", budgetOverBy: "over by {v}",
     budgetAlertOver: "{c}: budget exceeded by {v}", budgetAlertNear: "{c}: you've already used {p}% of the budget",
@@ -206,7 +215,7 @@ window.I18N = {
     errNet: "Couldn't reach the scan-receipt function. Check your connection and that the function is deployed in Supabase.",
     errGeneric: "Something went wrong.", detail: "Detail",
     checkTitle: "Check the receipt", editTitle: "Edit receipt", store: "Shop", storePh: "e.g. Tesco", date: "Date", totalPaid: "Total paid {c}", whoPaid: "Who paid",
-    linesHelp: "For each line pick the category and whose it is. {c} = shared (split in half), {ia} / {ib} = only {a} / {b}.",
+    linesHelp: "For each line pick the category and whose it is. {c} = shared (split {split}), {ia} / {ib} = only {a} / {b}.",
     product: "Product", amountAria: "Amount", catAria: "Category", ownerGroup: "Whose", removeLine: "Remove line", addLine: "+ Add line",
     sumLines: "Sum of lines", shared: "Shared", onlyOf: "Only {a}", diffWarn: "The lines differ from the total by {v}. Check the amounts, or:", addDiff: "Add the difference as a line",
     diffName: "Difference from total", discountName: "Unassigned discount", thisReceipt: "With this receipt {o} owes {p} {v}.",

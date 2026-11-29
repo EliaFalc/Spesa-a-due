@@ -16,7 +16,7 @@ Disponibile in **italiano, français ed English**.
 
 - 📷 **Foto → righe.** Scatti una foto, oppure ne scegli fino a 4 per gli scontrini lunghi. L'AI legge negozio, data, totale e ogni articolo, sconti compresi.
 - 🏷️ **10 categorie.** Alimentari, bevande, snack, pasti pronti, pulizia, igiene, casa, farmacia, animali, altro. Quando correggi una categoria, l'app se lo ricorda per i prossimi scontrini.
-- ⚖️ **Divisione a metà, riga per riga.** Ogni riga è in comune per default. Con un tocco la segni come personale (es. il rasoio di lui) e resta fuori dalla divisione.
+- ⚖️ **Divisione riga per riga, a metà o come preferite.** Ogni riga è in comune per default. Con un tocco la segni come personale (es. il rasoio di lui) e resta fuori dalla divisione. Le spese comuni si dividono 50/50 oppure, per esempio, 60/40 in base allo stipendio. Si può anche cambiare la divisione di un singolo scontrino.
 - 💸 **Saldo stile Tricount**, per esempio "Giulia deve a Luca CHF 43.20", con l'arrotondamento ai 5 centesimi per i franchi. Registri i pagamenti (Twint, contanti, bonifico) e il saldo si azzera.
 - 🎯 **Budget per categoria.** Impostate un limite mensile, per esempio 40 CHF di snack. Le barre mostrano quanto resta e l'app avvisa quando arrivate all'80% o superate il limite.
 - 📊 **Analisi.** Ultimi 6 mesi, categorie confrontate con il mese prima, prodotti su cui spendete di più, spesa per negozio.

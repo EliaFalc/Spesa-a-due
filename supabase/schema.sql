@@ -19,6 +19,9 @@ create table if not exists public.households (
 -- Budget mensile per categoria, es. {"alimentari": 600, "snack": 40} (aggiunto nella v1.1)
 alter table public.households add column if not exists budgets jsonb not null default '{}'::jsonb;
 
+-- Quota delle spese comuni a carico della persona 1 (slot 0), in percentuale: 50 = metà ciascuno (v1.2)
+alter table public.households add column if not exists share0 numeric(5,2) not null default 50 check (share0 between 0 and 100);
+
 create table if not exists public.members (
   household_id uuid not null references public.households(id) on delete cascade,
   user_id      uuid not null references auth.users(id) on delete cascade,
@@ -44,6 +47,8 @@ create table if not exists public.receipts (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
+-- Divisione specifica di uno scontrino (null = quella della casa) (v1.2)
+alter table public.receipts add column if not exists share0 numeric(5,2) check (share0 between 0 and 100);
 create index if not exists receipts_household_date on public.receipts (household_id, date desc);
 
 -- Pagamenti tra i due (Twint, contanti, bonifico) che riducono il saldo
