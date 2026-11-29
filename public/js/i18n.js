@@ -43,6 +43,10 @@ window.CAT_TEXT = {
 
 window.I18N = {
   it: {
+    priceT: "Storico prezzi", priceText: "Prodotti comprati almeno due volte: ultimo prezzo pagato e variazione rispetto al primo acquisto. Tocca un prodotto per i dettagli.",
+    priceSearch: "Cerca un prodotto", priceNone: "Lo storico compare quando avete comprato almeno due volte lo stesso prodotto.", priceNoMatch: "Nessun prodotto trovato",
+    priceTimes: "{n} acquisti", priceCheapest: "più conveniente da {s}", priceMin: "Minimo", priceAvg: "Media", priceMax: "Massimo",
+    priceByStore: "Prezzo medio per negozio", priceBest: "il migliore", priceBuys: "Acquisti",
     splitT: "Divisione delle spese comuni", splitText: "Come dividete le righe in comune. Per esempio 60/40 se dividete in base allo stipendio. Vale per tutti gli scontrini, salvo quelli con una divisione propria.",
     splitLabel: "{a} {pa}% · {b} {pb}%", splitPctOf: "Quota di {a} (%)", saveSplit: "Salva la divisione", splitSaved: "Divisione salvata", splitBad: "Inserisci un numero tra 0 e 100",
     splitReceipt: "Divisione delle righe in comune", splitDefault: "Come da impostazioni ({s})", splitCustom: "Personalizzata…", splitInUse: "Divisione: {s}",
@@ -105,6 +109,10 @@ window.I18N = {
     instBtn: "Installa", later: "Non ora", never: "Non chiedere più"
   },
   fr: {
+    priceT: "Historique des prix", priceText: "Produits achetés au moins deux fois : dernier prix payé et variation depuis le premier achat. Touche un produit pour le détail.",
+    priceSearch: "Chercher un produit", priceNone: "L'historique apparaît dès qu'un produit a été acheté au moins deux fois.", priceNoMatch: "Aucun produit trouvé",
+    priceTimes: "{n} achats", priceCheapest: "moins cher chez {s}", priceMin: "Minimum", priceAvg: "Moyenne", priceMax: "Maximum",
+    priceByStore: "Prix moyen par magasin", priceBest: "le meilleur", priceBuys: "Achats",
     splitT: "Répartition des dépenses communes", splitText: "Comment vous partagez les lignes communes. Par exemple 60/40 selon les salaires. S'applique à tous les tickets, sauf ceux avec leur propre répartition.",
     splitLabel: "{a} {pa} % · {b} {pb} %", splitPctOf: "Part de {a} (%)", saveSplit: "Enregistrer la répartition", splitSaved: "Répartition enregistrée", splitBad: "Saisis un nombre entre 0 et 100",
     splitReceipt: "Répartition des lignes communes", splitDefault: "Selon les réglages ({s})", splitCustom: "Personnalisée…", splitInUse: "Répartition : {s}",
@@ -167,6 +175,10 @@ window.I18N = {
     instBtn: "Installer", later: "Plus tard", never: "Ne plus demander"
   },
   en: {
+    priceT: "Price history", priceText: "Products bought at least twice: last price paid and change since the first purchase. Tap a product for details.",
+    priceSearch: "Search a product", priceNone: "The history appears once you've bought the same product at least twice.", priceNoMatch: "No product found",
+    priceTimes: "{n} purchases", priceCheapest: "cheapest at {s}", priceMin: "Lowest", priceAvg: "Average", priceMax: "Highest",
+    priceByStore: "Average price by shop", priceBest: "best", priceBuys: "Purchases",
     splitT: "Shared cost split", splitText: "How you split the shared lines, e.g. 60/40 if you split by income. Applies to every receipt, except those with their own split.",
     splitLabel: "{a} {pa}% · {b} {pb}%", splitPctOf: "{a}'s share (%)", saveSplit: "Save split", splitSaved: "Split saved", splitBad: "Enter a number between 0 and 100",
     splitReceipt: "Split of the shared lines", splitDefault: "As in settings ({s})", splitCustom: "Custom…", splitInUse: "Split: {s}",

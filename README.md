@@ -20,6 +20,7 @@ Disponibile in **italiano, français ed English**.
 - 💸 **Saldo stile Tricount**, per esempio "Giulia deve a Luca CHF 43.20", con l'arrotondamento ai 5 centesimi per i franchi. Registri i pagamenti (Twint, contanti, bonifico) e il saldo si azzera.
 - 🎯 **Budget per categoria.** Impostate un limite mensile, per esempio 40 CHF di snack. Le barre mostrano quanto resta e l'app avvisa quando arrivate all'80% o superate il limite.
 - 📊 **Analisi.** Ultimi 6 mesi, categorie confrontate con il mese prima, prodotti su cui spendete di più, spesa per negozio.
+- 📈 **Storico prezzi.** Per ogni prodotto comprato più volte: ultimo prezzo, variazione nel tempo, grafico e negozio più conveniente. Per frutta e verdura a peso il confronto è al kg. Si può cercare un prodotto.
 - 🔄 **In tempo reale su due telefoni.** Ognuno ha il suo account e vedete gli stessi dati.
 - 📲 **Installabile.** All'apertura propone l'installazione sulla schermata Home, su iPhone (con le istruzioni per Safari) e su Android (con il pulsante "Installa").
 - 🌍 **Tre lingue** (IT/FR/EN), più valuta a scelta (CHF, EUR, USD, GBP) ed esportazione CSV.

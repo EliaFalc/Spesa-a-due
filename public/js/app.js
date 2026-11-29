@@ -410,7 +410,68 @@ function analysisView() {
   <div class="card"><h3>${esc(t("last6", { c: cur() }))}</h3>${chart}<div class="small muted">${esc(t("avg", { v: money(vals.reduce((a, b) => a + b, 0) / Math.max(1, used)) }))}</div></div>
   <div class="card"><h3>${esc(t("catCompare", { m: monthName(S.month) }))}</h3>${rows ? `<table class="cmp">${rows}<tr><td><b>${esc(t("total"))}</b></td><td class="r"><b>${esc(money(c.shared, false))}</b></td><td></td>${delta(c.shared - p.shared)}</tr></table>` : `<div class="muted">${esc(t("noData"))}</div>`}</div>
   <div class="card"><h3>${esc(t("topProducts"))}</h3>${kv(top)}</div>
-  <div class="card"><h3>${esc(t("byStore"))}</h3>${kv(shopRows)}</div></div>`;
+  <div class="card"><h3>${esc(t("byStore"))}</h3>${kv(shopRows)}</div>
+  <div class="card"><h3>${esc(t("priceT"))}</h3><div class="small muted" style="margin-bottom:10px">${esc(t("priceText"))}</div>
+  <input class="t" id="priceSearch" type="search" placeholder="${esc(t("priceSearch"))}" aria-label="${esc(t("priceSearch"))}" value="${esc(S.priceQuery || "")}" autocomplete="off">
+  <div class="rlist" id="priceList" style="margin-top:10px">${priceRows(priceHistory(), S.priceQuery)}</div></div></div>`;
+}
+function priceHistory() {
+  const map = new Map();
+  for (const r of S.receipts) for (const l of r.lines || []) {
+    const a = num(l.amount); const key = normKey(l.name || l.orig); if (!(a > 0) || !key) continue;
+    const q = num(l.qty) > 0 ? num(l.qty) : 1, unit = l.unit === "kg" || l.unit === "l" ? l.unit : "pz";
+    const k = key + "|" + unit;
+    if (!map.has(k)) map.set(k, { key: k, name: (l.name || l.orig).trim(), unit, buys: [] });
+    map.get(k).buys.push({ date: r.date, store: (r.store || "").trim(), price: a / q, qty: q, created: r.created_at });
+  }
+  const out = [];
+  for (const p of map.values()) {
+    if (p.buys.length < 2) continue;
+    p.buys.sort((a, b) => (a.date || "").localeCompare(b.date || "") || String(a.created).localeCompare(String(b.created)));
+    const prices = p.buys.map(b => b.price);
+    p.first = prices[0]; p.last = prices[prices.length - 1]; p.min = Math.min(...prices); p.max = Math.max(...prices);
+    p.avg = prices.reduce((a, b) => a + b, 0) / prices.length; p.change = p.first ? (p.last - p.first) / p.first : 0;
+    const byStore = {}; for (const b of p.buys) { if (!b.store) continue; (byStore[b.store] = byStore[b.store] || []).push(b.price); }
+    const stores = Object.entries(byStore).map(([st, v]) => [st, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => a[1] - b[1]);
+    p.stores = stores; p.cheapest = stores.length > 1 && stores[0][1] < stores[stores.length - 1][1] - 0.004 ? stores[0][0] : null;
+    out.push(p);
+  }
+  return out.sort((a, b) => b.buys.length - a.buys.length || a.name.localeCompare(b.name));
+}
+function unitSuffix(u) { return u === "kg" || u === "l" ? "/" + u : ""; }
+function priceRows(list, query) {
+  const q = normKey(query || "");
+  const rows = list.filter(p => !q || normKey(p.name).includes(q)).slice(0, q ? 40 : 12);
+  if (!list.length) return `<div class="muted small">${esc(t("priceNone"))}</div>`;
+  if (!rows.length) return `<div class="muted small">${esc(t("priceNoMatch"))}</div>`;
+  return rows.map(p => {
+    const ch = p.change, cls = ch > 0.005 ? "up" : ch < -0.005 ? "down" : "muted";
+    const chTxt = Math.abs(ch) < 0.005 ? "=" : (ch > 0 ? "+" : "−") + Math.round(Math.abs(ch) * 100) + "%";
+    return `<button class="ritem" data-act="price" data-k="${esc(p.key)}" style="padding:10px 12px"><div class="t"><b>${esc(p.name)}</b><span class="num">${esc(money(p.last))}${esc(unitSuffix(p.unit))} <span class="${cls}">${esc(chTxt)}</span></span></div>
+    <div class="m"><span>${esc(t("priceTimes", { n: p.buys.length }))}</span><span>${p.cheapest ? esc(t("priceCheapest", { s: p.cheapest })) : ""}</span></div></button>`;
+  }).join("");
+}
+function openPrice(key) {
+  const p = priceHistory().find(x => x.key === key); if (!p) return;
+  const W = 320, H = 120, pad = 26, n = p.buys.length;
+  const lo = p.min * 0.95, hi = p.max * 1.05 || 1, span = hi - lo || 1;
+  const pts = p.buys.map((b, i) => [pad + (n === 1 ? 0 : i * (W - pad * 2) / (n - 1)), H - 22 - (b.price - lo) / span * (H - 44)]);
+  const path = pts.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
+  const area = path + ` L${pts[n - 1][0].toFixed(1)} ${H - 22} L${pts[0][0].toFixed(1)} ${H - 22} Z`;
+  const chart = `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(t("priceT"))}">
+  <line x1="${pad}" x2="${W - pad}" y1="${H - 22}" y2="${H - 22}" stroke="var(--line)"/>
+  <path d="${area}" fill="color-mix(in srgb,var(--accent) 14%,transparent)"/><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+  ${pts.map((q, i) => `<circle cx="${q[0]}" cy="${q[1]}" r="${i === n - 1 ? 4 : 2.5}" fill="var(--accent)"/>`).join("")}
+  <text class="v" x="${pts[n - 1][0]}" y="${pts[n - 1][1] - 8}" text-anchor="end">${esc(money(p.last, false))}</text>
+  <text x="${pad}" y="${H - 6}">${esc(fmtDate(p.buys[0].date))}</text><text x="${W - pad}" y="${H - 6}" text-anchor="end">${esc(fmtDate(p.buys[n - 1].date))}</text></svg>`;
+  const u = unitSuffix(p.unit);
+  const l = layer(`<div class="backdrop" data-close="1"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="prT" style="max-height:88vh;overflow-y:auto">
+  <h2 id="prT">${esc(p.name)}</h2>${chart}
+  <div class="split2" style="grid-template-columns:1fr 1fr 1fr">${[["priceMin", p.min], ["priceAvg", p.avg], ["priceMax", p.max]].map(([k, v]) => `<div class="mini"><div class="l">${esc(t(k))}</div><div class="v">${esc(money(v, false))}${esc(u)}</div></div>`).join("")}</div>
+  ${p.stores.length > 1 ? `<div><h3 class="small muted" style="margin:4px 0">${esc(t("priceByStore"))}</h3>${p.stores.map(([st, v], i) => `<div class="kv"><span>${esc(st)}${i === 0 ? ` <span class="pill" style="background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)">${esc(t("priceBest"))}</span>` : ""}</span><span class="num">${esc(money(v, false))}${esc(u)}</span></div>`).join("")}</div>` : ""}
+  <div><h3 class="small muted" style="margin:4px 0">${esc(t("priceBuys"))}</h3>${p.buys.slice().reverse().map(b => `<div class="kv"><span>${esc(fmtDate(b.date))} · ${esc(b.store)}</span><span class="num">${esc(money(b.price, false))}${esc(u)}</span></div>`).join("")}</div>
+  <button class="btn" data-close="1">${esc(t("close"))}</button></div></div>`);
+  backdropClose(l);
 }
 function settingsView() {
   const N = names(), other = 1 - S.member.slot;
@@ -454,6 +515,7 @@ function onClick(ev) {
   else if (a === "lang") setLang(el.dataset.l);
   else if (a === "savenames") saveNames();
   else if (a === "savebudgets") saveBudgets();
+  else if (a === "price") openPrice(el.dataset.k);
   else if (a === "splitpreset") { $("splitPct").value = el.dataset.p; previewSplit(); saveSplit(); }
   else if (a === "savesplit") saveSplit();
   else if (a === "shareInvite") shareInvite();
@@ -465,7 +527,11 @@ function onClick(ev) {
     S.member = null; S.house = null; S.receipts = []; S.settles = []; afterAuth();
   });
 }
-document.addEventListener("input", ev => { if (ev.target && ev.target.id === "splitPct") previewSplit(); });
+document.addEventListener("input", ev => {
+  if (!ev.target) return;
+  if (ev.target.id === "splitPct") previewSplit();
+  if (ev.target.id === "priceSearch") { S.priceQuery = ev.target.value; $("priceList").innerHTML = priceRows(priceHistory(), S.priceQuery); }
+});
 async function onChange(ev) {
   if (ev.target.id === "curSel") {
     const { error } = await sb.from("households").update({ currency: ev.target.value }).eq("id", S.house.id);
@@ -611,7 +677,8 @@ function fromAI(res) {
   const rules = new Map(S.rules);
   const lines = res.lines.map(x => {
     const orig = String(x.orig || "").slice(0, 80); let cat = validCat(x.cat); const learned = rules.get(normKey(orig)); if (learned && CAT_KEYS.includes(learned)) cat = learned;
-    return { orig, name: String(x.name || orig).slice(0, 60), amount: r2(num(x.amount)), cat, ai: cat, who: "c" };
+    const qty = num(x.qty) > 0 ? Math.round(num(x.qty) * 1000) / 1000 : 1, unit = ["kg", "l"].includes(x.unit) ? x.unit : "pz";
+    return { orig, name: String(x.name || orig).slice(0, 60), qty, unit, amount: r2(num(x.amount)), cat, ai: cat, who: "c" };
   }).filter(x => x.amount !== 0);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(res.date || "") && res.date <= today() ? res.date : today();
   return { store: String(res.store || "").slice(0, 40), date, total: r2(num(res.total)) || r2(lines.reduce((a, b) => a + b.amount, 0)), paid_by: S.member.slot, lines };
@@ -655,13 +722,17 @@ function splitPicker(r) {
   <option value="custom" ${custom ? "selected" : ""}>${esc(t("splitCustom"))}</option></select></label>
   ${custom ? `<label class="f" for="edSplitPct" style="margin-top:8px">${esc(t("splitPctOf", { a: N[0] }))}<input class="t num" id="edSplitPct" inputmode="decimal" value="${own ? v : houseShare0()}"></label>` : ""}`;
 }
+function qtyText(x) {
+  const q = num(x.qty); if (!(q > 0) || (q === 1 && (x.unit || "pz") === "pz")) return "";
+  return (x.unit === "kg" || x.unit === "l") ? `${q.toLocaleString(locale())} ${x.unit} × ${money(num(x.amount) / q)}/${x.unit}` : `${q} × ${money(num(x.amount) / q)}`;
+}
 function lineHtml(x, i) {
   const own = [["c", t("commonShort")], [0, initial(0)], [1, initial(1)]];
   return `<div class="line">
   <input class="t" data-f="name" data-i="${i}" value="${esc(x.name)}" placeholder="${esc(t("product"))}" aria-label="${esc(t("product"))} ${i + 1}">
   <input class="t amt" data-f="amount" data-i="${i}" inputmode="decimal" value="${x.amount ? num(x.amount).toFixed(2) : ""}" placeholder="0.00" aria-label="${esc(t("amountAria"))} ${i + 1}">
   <button class="x" data-ed="rm" data-i="${i}" aria-label="${esc(t("removeLine"))} ${i + 1}">×</button>
-  ${x.orig && x.orig !== x.name ? `<div class="orig">${esc(x.orig)}</div>` : ""}
+  ${(x.orig && x.orig !== x.name) || qtyText(x) ? `<div class="orig">${esc([x.orig !== x.name ? x.orig : "", qtyText(x)].filter(Boolean).join(" · "))}</div>` : ""}
   <div class="row2"><select class="t" data-f="cat" data-i="${i}" aria-label="${esc(t("catAria"))} ${i + 1}" style="border-left:5px solid ${catColor(x.cat)}">${CAT_KEYS.map(k => `<option value="${k}" ${k === x.cat ? "selected" : ""}>${esc(catName(k))}</option>`).join("")}</select>
   <div class="own" role="group" aria-label="${esc(t("ownerGroup"))}">${own.map(([v, lab]) => `<button class="${v === "c" ? "" : "p" + v}" data-ed="own" data-i="${i}" data-v="${v}" aria-pressed="${x.who === v}">${esc(lab)}</button>`).join("")}</div></div></div>`;
 }
@@ -720,7 +791,7 @@ async function saveEditor() {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date || "")) r.date = today();
   const row = {
     household_id: S.house.id, store: (r.store || "").trim() || t("receiptDefault"), date: r.date, total: r2(num(r.total)), paid_by: r.paid_by === 1 ? 1 : 0, share0: r.share0 === null || r.share0 === undefined ? null : r2(num(r.share0)),
-    lines: r.lines.map(x => { const o = { orig: x.orig || "", name: (x.name || "").trim() || x.orig || t("item"), amount: r2(num(x.amount)), cat: validCat(x.cat), who: x.who === 0 || x.who === 1 ? x.who : "c" }; if (x.ai) o.ai = x.ai; return o; }),
+    lines: r.lines.map(x => { const o = { orig: x.orig || "", name: (x.name || "").trim() || x.orig || t("item"), amount: r2(num(x.amount)), cat: validCat(x.cat), who: x.who === 0 || x.who === 1 ? x.who : "c" }; if (x.ai) o.ai = x.ai; if (num(x.qty) > 0 && (x.qty !== 1 || x.unit !== "pz")) { o.qty = num(x.qty); o.unit = x.unit || "pz"; } return o; }),
     updated_at: new Date().toISOString()
   };
   const btn = $("edSave"); btn.disabled = true;
