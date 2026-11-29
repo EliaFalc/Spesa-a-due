@@ -317,20 +317,48 @@ function homeView() {
     <div class="row"><button class="btn primary" data-act="settle">${esc(t("settleBtn"))}</button></div>`;
   }
   const st = monthStats(S.month);
-  const cats = Object.entries(st.cat).sort((a, c) => c[1] - a[1]);
+  const bud = budgets();
+  const cats = Object.entries(st.cat);
+  for (const k of Object.keys(bud)) if (!(k in st.cat)) cats.push([k, 0]);
+  cats.sort((a, c) => c[1] - a[1] || (bud[c[0]] || 0) - (bud[a[0]] || 0));
   const max = Math.max(1, ...cats.map(c => c[1]));
-  const catHtml = cats.length ? `<div class="bars">${cats.map(([k, v]) => `<div class="bar"><div class="lab"><span><i class="dot" style="background:${catColor(k)}"></i>${esc(catName(k))}</span><span class="num">${esc(money(v, false))}</span></div><div class="track"><div class="fill" style="width:${Math.max(2, v / max * 100)}%;background:${catColor(k)}"></div></div></div>`).join("")}</div>`
+  const catHtml = cats.length ? `<div class="bars">${cats.map(([k, v]) => budgetBar(k, v, bud[k], max)).join("")}</div>`
     : `<div class="empty"><b>${esc(t("emptyMonth", { m: monthName(S.month) }))}</b>${esc(t("emptyHint"))}</div>`;
+  const alerts = S.month === curMonth() ? budgetAlerts(st.cat, bud) : "";
   const other = 1 - S.member.slot;
   const invite = S.partnerJoined ? "" : `<div class="card"><h3>${esc(t("invitePartner", { b: N[other] }))}</h3><div class="small" style="margin-bottom:10px">${esc(t("invitePartnerText", { b: N[other] }))}</div><div class="code">${esc(S.house.invite_code)}</div><div class="row" style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-act="shareInvite">${esc(t("shareInvite"))}</button></div></div>`;
   return `<div class="stack">
   <div class="card balance">${bal}</div>
+  ${alerts}
   ${invite}
   <div class="card"><h3>${esc(t("monthShared"))}</h3><div class="big num" style="font-size:28px">${esc(money(st.shared))}</div>
   <div class="split2" style="margin-top:12px">${[0, 1].map(i => `<div class="mini"><div class="l"><span class="pill p${i}">${esc(N[i])}</span></div><div class="v" style="margin-top:6px">${esc(money(st.paid[i]))}</div><div class="l">${esc(st.cnt[i] === 1 ? t("paid1") : t("paidN", { n: st.cnt[i] }))}</div></div>`).join("")}</div>
   ${(st.pers[0] || st.pers[1]) ? `<div class="small muted" style="margin-top:10px">${esc(t("personalExcl", { a: N[0], va: money(st.pers[0]), b: N[1], vb: money(st.pers[1]) }))}</div>` : ""}
   </div>
   <div class="card"><h3>${esc(t("whereTitle"))}</h3>${catHtml}</div></div>`;
+}
+function budgets() {
+  const b = (S.house && S.house.budgets) || {}; const out = {};
+  for (const k of CAT_KEYS) { const v = num(b[k]); if (v > 0) out[k] = v; }
+  return out;
+}
+function budgetLevel(v, b) { return !b ? "" : v > b + 0.004 ? "over" : v >= b * 0.8 ? "near" : "ok"; }
+function budgetBar(k, v, b, max) {
+  const lvl = budgetLevel(v, b);
+  const color = lvl === "over" ? "var(--bad)" : lvl === "near" ? "var(--warn)" : catColor(k);
+  const width = b ? Math.min(100, v / b * 100) : v / max * 100;
+  const right = b ? `${esc(money(v, false))} <span class="muted">/ ${esc(money(b, false))}</span>` : esc(money(v, false));
+  const sub = b ? `<div class="small ${lvl === "over" ? "up" : "muted"}" style="margin-top:3px">${esc(lvl === "over" ? t("budgetOverBy", { v: money(v - b) }) : t("budgetLeft", { v: money(b - v) }))}</div>` : "";
+  return `<div class="bar"><div class="lab"><span><i class="dot" style="background:${catColor(k)}"></i>${esc(catName(k))}</span><span class="num">${right}</span></div><div class="track"><div class="fill" style="width:${Math.max(v > 0 ? 2 : 0, width)}%;background:${color}"></div></div>${sub}</div>`;
+}
+function budgetAlerts(spent, bud) {
+  const rows = [];
+  for (const k of Object.keys(bud)) {
+    const v = spent[k] || 0, b = bud[k], lvl = budgetLevel(v, b);
+    if (lvl === "over") rows.push(["bad", t("budgetAlertOver", { c: catName(k), v: money(v - b) })]);
+    else if (lvl === "near") rows.push(["warn", t("budgetAlertNear", { c: catName(k), p: Math.round(v / b * 100) })]);
+  }
+  return rows.map(([c, txt]) => `<div class="note ${c}" role="status">${esc(txt)}</div>`).join("");
 }
 function listView() {
   const N = names();
@@ -387,6 +415,9 @@ function settingsView() {
   <label class="f" for="sn1">${esc(t("person2"))}<input class="t" id="sn1" value="${esc(N[1])}" maxlength="24"></label>
   <button class="btn" data-act="savenames">${esc(t("saveNames"))}</button></div></div>
   <div class="card"><h3>${esc(t("currency"))}</h3><select class="t" id="curSel" aria-label="${esc(t("currency"))}">${CURRENCIES.concat(CURRENCIES.includes(cur()) ? [] : [cur()]).map(c => `<option ${c === cur() ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+  <div class="card"><h3>${esc(t("budgetsT"))}</h3><div class="small muted" style="margin-bottom:10px">${esc(t("budgetsText", { c: cur() }))}</div>
+  <div class="stack">${CAT_KEYS.map(k => `<label class="f" for="bud-${k}" style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px"><span style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500"><i class="dot" style="background:${catColor(k)}"></i>${esc(catName(k))}</span><input class="t num" id="bud-${k}" data-bud="${k}" inputmode="decimal" placeholder="${esc(t("noLimit"))}" value="${budgets()[k] ? budgets()[k].toFixed(0) : ""}" style="max-width:130px;text-align:right"></label>`).join("")}</div>
+  <button class="btn" style="margin-top:12px" data-act="savebudgets">${esc(t("saveBudgets"))}</button></div>
   <div class="card"><h3>${esc(t("invite"))}</h3>${S.partnerJoined ? `<div class="small">${esc(t("partnerJoined", { b: N[other] }))}</div>` : `<div class="small" style="margin-bottom:10px">${esc(t("inviteText"))}</div><div class="code">${esc(S.house.invite_code)}</div><button class="btn" style="margin-top:10px" data-act="shareInvite">${esc(t("shareInvite"))}</button>`}</div>
   <div class="card"><h3>${esc(t("installApp"))}</h3>${isStandalone() ? `<div class="small">${esc(t("installed"))}</div>` : `<button class="btn" data-act="install">${esc(t("installApp"))}</button>`}</div>
   <div class="card"><h3>${esc(t("export"))}</h3><div class="small muted" style="margin-bottom:10px">${esc(t("exportText", { m: monthName(S.month) }))}</div><button class="btn" data-act="csv">${esc(t("exportBtn"))}</button></div>
@@ -411,6 +442,7 @@ function onClick(ev) {
   });
   else if (a === "lang") setLang(el.dataset.l);
   else if (a === "savenames") saveNames();
+  else if (a === "savebudgets") saveBudgets();
   else if (a === "shareInvite") shareInvite();
   else if (a === "install") maybeShowInstall(true);
   else if (a === "csv") downloadCsv();
@@ -431,6 +463,12 @@ async function saveNames() {
   document.activeElement && document.activeElement.blur();
   const { error } = await sb.from("households").update({ names: [n0.slice(0, 24), n1.slice(0, 24)] }).eq("id", S.house.id);
   if (error) toast(t("saveErr", { msg: error.message })); else { S.house.names = [n0, n1]; render(); toast(t("namesSaved")); }
+}
+async function saveBudgets() {
+  const b = {}; document.querySelectorAll("[data-bud]").forEach(el => { const v = r2(num(el.value)); if (v > 0) b[el.dataset.bud] = v; });
+  document.activeElement && document.activeElement.blur();
+  const { error } = await sb.from("households").update({ budgets: b }).eq("id", S.house.id);
+  if (error) toast(t("saveErr", { msg: error.message })); else { S.house.budgets = b; render(); toast(t("budgetsSaved")); }
 }
 async function shareInvite() {
   const url = location.origin + location.pathname, code = S.house.invite_code;

@@ -16,6 +16,9 @@ create table if not exists public.households (
 );
 
 -- Chi fa parte della casa: slot 0 = chi l'ha creata, slot 1 = chi si è unito
+-- Budget mensile per categoria, es. {"alimentari": 600, "snack": 40} (aggiunto nella v1.1)
+alter table public.households add column if not exists budgets jsonb not null default '{}'::jsonb;
+
 create table if not exists public.members (
   household_id uuid not null references public.households(id) on delete cascade,
   user_id      uuid not null references auth.users(id) on delete cascade,

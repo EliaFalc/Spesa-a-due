@@ -18,6 +18,7 @@ Disponibile in **italiano, français ed English**.
 - 🏷️ **10 categorie.** Alimentari, bevande, snack, pasti pronti, pulizia, igiene, casa, farmacia, animali, altro. Quando correggi una categoria, l'app se lo ricorda per i prossimi scontrini.
 - ⚖️ **Divisione a metà, riga per riga.** Ogni riga è in comune per default. Con un tocco la segni come personale (es. il rasoio di lui) e resta fuori dalla divisione.
 - 💸 **Saldo stile Tricount**, per esempio "Giulia deve a Luca CHF 43.20", con l'arrotondamento ai 5 centesimi per i franchi. Registri i pagamenti (Twint, contanti, bonifico) e il saldo si azzera.
+- 🎯 **Budget per categoria.** Impostate un limite mensile, per esempio 40 CHF di snack. Le barre mostrano quanto resta e l'app avvisa quando arrivate all'80% o superate il limite.
 - 📊 **Analisi.** Ultimi 6 mesi, categorie confrontate con il mese prima, prodotti su cui spendete di più, spesa per negozio.
 - 🔄 **In tempo reale su due telefoni.** Ognuno ha il suo account e vedete gli stessi dati.
 - 📲 **Installabile.** All'apertura propone l'installazione sulla schermata Home, su iPhone (con le istruzioni per Safari) e su Android (con il pulsante "Installa").
@@ -158,6 +159,16 @@ Serve perché le email di conferma e di recupero password riportino alla tua app
 5. Il partner apre lo stesso indirizzo, crea il suo account, sceglie **Ho un codice di invito** e lo inserisce.
 
 Fatto: fotografate gli scontrini con il pulsante blu al centro.
+
+---
+
+## 🔄 Aggiornare un'installazione esistente
+
+Quando arriva una nuova versione:
+
+1. **App:** se hai fatto un fork, su GitHub clicca **Sync fork** → **Update branch**. Cloudflare pubblica la nuova versione da solo.
+2. **Database:** riesegui tutto [`supabase/schema.sql`](supabase/schema.sql) nel SQL Editor. È sicuro: aggiunge solo ciò che manca e non cancella i dati.
+3. **Funzione AI:** se la nuova versione modifica `supabase/functions/scan-receipt/index.ts`, apri la funzione in Supabase (Edge Functions → `scan-receipt` → **Code**), incolla il nuovo codice e clicca **Deploy**.
 
 ---
 

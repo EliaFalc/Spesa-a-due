@@ -43,6 +43,9 @@ window.CAT_TEXT = {
 
 window.I18N = {
   it: {
+    budgetsT: "Budget mensile", budgetsText: "Imposta un limite di spesa comune al mese ({c}) per le categorie che volete tenere d'occhio. Lascia vuoto per nessun limite.", noLimit: "nessun limite",
+    saveBudgets: "Salva i budget", budgetsSaved: "Budget salvati", budgetLeft: "restano {v}", budgetOverBy: "superato di {v}",
+    budgetAlertOver: "{c}: budget superato di {v}", budgetAlertNear: "{c}: {p}% del budget già usato",
     app: "Spesa a Due", tagline: "Spese di casa in due",
     cancel: "Annulla", save: "Salva", close: "Chiudi", retry: "Riprova", copy: "Copia", share: "Condividi", no: "No",
     tabBalance: "Saldo", tabReceipts: "Scontrini", tabStats: "Analisi", tabSettings: "Impost.", newReceiptAria: "Nuovo scontrino",
@@ -99,6 +102,9 @@ window.I18N = {
     instBtn: "Installa", later: "Non ora", never: "Non chiedere più"
   },
   fr: {
+    budgetsT: "Budget mensuel", budgetsText: "Fixe une limite de dépenses communes par mois ({c}) pour les catégories à surveiller. Laisse vide pour aucune limite.", noLimit: "aucune limite",
+    saveBudgets: "Enregistrer les budgets", budgetsSaved: "Budgets enregistrés", budgetLeft: "reste {v}", budgetOverBy: "dépassé de {v}",
+    budgetAlertOver: "{c} : budget dépassé de {v}", budgetAlertNear: "{c} : vous avez déjà utilisé {p} % du budget",
     app: "Courses à Deux", tagline: "Les dépenses du foyer à deux",
     cancel: "Annuler", save: "Enregistrer", close: "Fermer", retry: "Réessayer", copy: "Copier", share: "Partager", no: "Non",
     tabBalance: "Solde", tabReceipts: "Tickets", tabStats: "Analyse", tabSettings: "Réglages", newReceiptAria: "Nouveau ticket",
@@ -155,6 +161,9 @@ window.I18N = {
     instBtn: "Installer", later: "Plus tard", never: "Ne plus demander"
   },
   en: {
+    budgetsT: "Monthly budget", budgetsText: "Set a monthly limit ({c}) on shared spending for the categories you want to watch. Leave empty for no limit.", noLimit: "no limit",
+    saveBudgets: "Save budgets", budgetsSaved: "Budgets saved", budgetLeft: "{v} left", budgetOverBy: "over by {v}",
+    budgetAlertOver: "{c}: budget exceeded by {v}", budgetAlertNear: "{c}: you've already used {p}% of the budget",
     app: "Groceries for Two", tagline: "Household spending, split in two",
     cancel: "Cancel", save: "Save", close: "Close", retry: "Try again", copy: "Copy", share: "Share", no: "No",
     tabBalance: "Balance", tabReceipts: "Receipts", tabStats: "Insights", tabSettings: "Settings", newReceiptAria: "New receipt",

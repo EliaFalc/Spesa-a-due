@@ -149,3 +149,4 @@ svg.chart text.v{fill:var(--ink);font-family:var(--mono);font-size:10.5px}
 .spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite;margin:0 auto 10px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.spinner{animation:none}}
+.bar .lab .num{white-space:nowrap}
