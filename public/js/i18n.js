@@ -241,3 +241,10 @@ window.I18N = {
     instBtn: "Install", later: "Not now", never: "Don't ask again"
   }
 };
+
+// Nuova navigazione v2
+for (const [lang,label] of Object.entries({it:"Lista spesa",en:"Shopping",de:"Einkauf",fr:"Courses"})) if(window.I18N[lang])window.I18N[lang].tabShopping=label;
+
+Object.assign(window.I18N.it,{priceText:"Ultimo prezzo registrato e variazione dal primo acquisto. Tocca per vedere lo storico e il confronto per negozio.",priceNone:"Lo storico compare quando salvi uno scontrino.",priceByStore:"Ultimo prezzo registrato per negozio",priceBest:"più basso registrato"});
+Object.assign(window.I18N.en,{priceText:"Last recorded price and change since first purchase. Tap to compare stores.",priceNone:"Save a receipt to see price history.",priceByStore:"Last recorded price by store"});
+Object.assign(window.I18N.fr,{priceText:"Dernier prix enregistré et évolution depuis le premier achat.",priceNone:"Enregistrez un ticket pour voir les prix.",priceByStore:"Dernier prix enregistré par magasin"});

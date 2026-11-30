@@ -11,6 +11,7 @@ const ICON = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l3 12h11l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
   img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
@@ -23,7 +24,7 @@ const ICON = {
 const S = {
   lang: pickLang(), view: "loading", authMode: "login", err: null,
   user: null, member: null, house: null, partnerJoined: false,
-  receipts: [], settles: [], rules: [],
+  receipts: [], settles: [], rules: [], shopping: [],
   month: curMonth(), tab: "saldo"
 };
 let sb = null, channel = null, E = null, deferredInstall = null, installShown = false;
@@ -58,7 +59,7 @@ function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;
 function num(v) { if (typeof v === "number") return isFinite(v) ? v : 0; const n = parseFloat(String(v ?? "").replace(/[’'\s  ]/g, "").replace(",", ".")); return isFinite(n) ? n : 0; }
 function r2(x) { return Math.round(x * 100) / 100; }
 function r05(x) { return Math.round(x * 20) / 20; }
-function cur() { return (S.house && S.house.currency) || "CHF"; }
+function cur() { return "CHF"; }
 function money(n, withCur) {
   const v = r2(num(n)); const s = Math.abs(v).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (withCur === false ? "" : cur() + " ") + (v < 0 ? "−" : "") + s;
@@ -143,14 +144,14 @@ async function fetchAll(table, cols, order) {
   return out;
 }
 async function loadHouse() {
-  const { data, error } = await sb.from("households").select("*").eq("id", S.member.household_id).single(); if (error) throw error; S.house = data;
+  const { data, error } = await sb.from("households").select("*").eq("id", S.member.household_id).single(); if (error) throw error; S.house = data; if (data.currency !== "CHF") throw new Error("La casa non è in CHF. Prima di aggiornare occorre convertire i dati storici; non verranno rietichettati automaticamente.");
   const m = await sb.from("members").select("slot").eq("household_id", S.member.household_id); S.partnerJoined = !m.error && m.data.length >= 2;
 }
-async function loadReceipts() { S.receipts = (await fetchAll("receipts", "id,store,date,total,paid_by,share0,lines,created_at", "date")).map(r => ({ ...r, total: num(r.total), share0: r.share0 == null ? null : num(r.share0) })); }
+async function loadReceipts() { S.receipts = (await fetchAll("receipts", "id,store,date,total,paid_by,share0,lines,created_at,original_currency,original_total,fx_rate,fx_date,fx_source", "date")).map(r => ({ ...r, total: num(r.total), share0: r.share0 == null ? null : num(r.share0) })); }
 async function loadSettles() { S.settles = (await fetchAll("settlements", "id,from_slot,amount,date,created_at", "date")).map(s => ({ ...s, amount: num(s.amount) })); }
 async function loadRules() { const rows = await fetchAll("category_rules", "key,cat", null); S.rules = rows.map(r => [r.key, r.cat]); }
 async function reloadAll(throwOnErr) {
-  try { await Promise.all([loadHouse(), loadReceipts(), loadSettles(), loadRules()]); render(); }
+  try { await Promise.all([loadHouse(), loadReceipts(), loadSettles(), loadRules(), loadShopping()]); render(); }
   catch (e) { if (throwOnErr) throw e; }
 }
 let reloadTimers = {};
@@ -158,6 +159,7 @@ function debounced(name, fn) { clearTimeout(reloadTimers[name]); reloadTimers[na
 function startRealtime() {
   const h = S.member.household_id;
   channel = sb.channel("house-" + h)
+    .on("postgres_changes", { event: "*", schema: "public", table: "shopping_items", filter: "household_id=eq." + h }, () => debounced("shopping", loadShopping))
     .on("postgres_changes", { event: "*", schema: "public", table: "receipts", filter: "household_id=eq." + h }, () => debounced("r", loadReceipts))
     .on("postgres_changes", { event: "*", schema: "public", table: "settlements", filter: "household_id=eq." + h }, () => debounced("s", loadSettles))
     .on("postgres_changes", { event: "*", schema: "public", table: "households", filter: "id=eq." + h }, () => debounced("h", loadHouse))
@@ -183,8 +185,9 @@ function render() {
   if (S.tab === "saldo") body = homeView();
   else if (S.tab === "lista") body = listView();
   else if (S.tab === "analisi") body = analysisView();
+  else if (S.tab === "spesa") body = shoppingView();
   else body = settingsView();
-  main.innerHTML = head(S.tab !== "impostazioni") + body;
+  main.innerHTML = head(!["impostazioni", "spesa"].includes(S.tab)) + body;
   main.onclick = onClick; main.onchange = onChange;
 }
 function head(withMonth) {
@@ -202,7 +205,7 @@ function renderTabbar() {
   if (S.view !== "app") { tb.innerHTML = ""; tb.classList.add("hidden"); return; }
   tb.classList.remove("hidden");
   const tab = (k, l, i) => `<button class="tab" data-act="tab" data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ""}>${ICON[i]}${esc(t(l))}</button>`;
-  tb.innerHTML = `<div class="in">${tab("saldo", "tabBalance", "home")}${tab("lista", "tabReceipts", "list")}<button class="scanbtn" data-act="new" aria-label="${esc(t("newReceiptAria"))}">${ICON.scan}</button>${tab("analisi", "tabStats", "chart")}${tab("impostazioni", "tabSettings", "gear")}</div>`;
+  tb.innerHTML = `<div class="in">${tab("saldo", "tabBalance", "home")}${tab("lista", "tabReceipts", "list")}<button class="scanbtn" data-act="new" aria-label="${esc(t("newReceiptAria"))}">${ICON.scan}</button>${tab("analisi", "tabStats", "chart")}${tab("spesa", "tabShopping", "cart")}</div>`;
   tb.onclick = onClick;
 }
 
@@ -278,7 +281,7 @@ function onboardView() {
   <button class="btn primary wide" id="obGo">${esc(t("joinBtn"))}</button>`
     : `<label class="f" for="obMe">${esc(t("myName"))}<input class="t" id="obMe" maxlength="24"></label>
   <label class="f" for="obOther">${esc(t("otherName"))}<input class="t" id="obOther" maxlength="24"></label>
-  <label class="f" for="obCur">${esc(t("currency"))}<select class="t" id="obCur">${CURRENCIES.map(c => `<option ${c === "CHF" ? "selected" : ""}>${c}</option>`).join("")}</select></label>
+  <label class="f" for="obCur">${esc(t("currency"))}<select class="t" id="obCur" disabled><option>CHF</option></select></label>
   <button class="btn primary wide" id="obGo">${esc(t("createBtn"))}</button>`}
   <button class="linkbtn" id="obOut">${esc(t("logout"))}</button></div>${langPicker()}</div>`;
 }
@@ -302,7 +305,7 @@ function bindOnboard() {
         const { error } = await sb.rpc("join_household", { code, my_name: me || null }); if (error) throw error;
       } else {
         const other = $("obOther").value.trim(); if (!me || !other) { btn.disabled = false; toast(t("needNames")); return; }
-        const { error } = await sb.rpc("create_household", { my_name: me, other_name: other, cur: $("obCur").value }); if (error) throw error;
+        const { error } = await sb.rpc("create_household", { my_name: me, other_name: other, cur: "CHF" }); if (error) throw error;
       }
       afterAuth();
     } catch (e) { btn.disabled = false; toast(rpcError(e)); }
@@ -341,6 +344,7 @@ function homeView() {
   <div class="split2" style="margin-top:12px">${[0, 1].map(i => `<div class="mini"><div class="l"><span class="pill p${i}">${esc(N[i])}</span></div><div class="v" style="margin-top:6px">${esc(money(st.paid[i]))}</div><div class="l">${esc(st.cnt[i] === 1 ? t("paid1") : t("paidN", { n: st.cnt[i] }))}</div></div>`).join("")}</div>
   ${(st.pers[0] || st.pers[1]) ? `<div class="small muted" style="margin-top:10px">${esc(t("personalExcl", { a: N[0], va: money(st.pers[0]), b: N[1], vb: money(st.pers[1]) }))}</div>` : ""}
   </div>
+  ${financeCharts()}
   <div class="card"><h3>${esc(t("whereTitle"))}</h3>${catHtml}</div></div>`;
 }
 function budgets() {
@@ -376,6 +380,7 @@ function listView() {
     const tot = Object.values(parts).reduce((a, c) => a + c, 0) || 1;
     return `<button class="ritem" data-act="open" data-id="${esc(r.id)}"><div class="t"><b>${esc(r.store || t("receiptDefault"))}</b><span class="num">${esc(money(s.tot))}</span></div>
     <div class="m"><span>${esc(fmtDate(r.date))} · ${esc(t("lines", { n: (r.lines || []).length }))}</span><span class="pill p${P}">${esc(t("paidBy", { a: N[P] }))}</span></div>
+    ${r.original_currency && r.original_currency!=="CHF" ? `<div class="small muted">Originale: ${esc(r.original_currency)} ${esc(num(r.original_total).toFixed(2))} · cambio ${esc(r.fx_rate)}</div>` : ""}
     <div class="strip">${Object.entries(parts).sort((a, c) => c[1] - a[1]).map(([k, v]) => `<span style="width:${v / tot * 100}%;background:${catColor(k)}"></span>`).join("")}</div></button>`;
   }).join("");
   const pay = ss.length ? `<div class="card"><h3>${esc(t("payments"))}</h3>${ss.map(s => `<div class="kv"><span>${esc(fmtDate(s.date))} · ${esc(N[s.from_slot])} → ${esc(N[1 - s.from_slot])}</span><span style="display:flex;gap:8px;align-items:center"><span class="num">${esc(money(s.amount))}</span><button class="btn small" style="padding:4px 9px" data-act="delsettle" data-id="${esc(s.id)}" aria-label="${esc(t("delPaymentAria"))}">✕</button></span></div>`).join("")}</div>` : "";
@@ -407,6 +412,7 @@ function analysisView() {
   const kv = arr => arr.length ? arr.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><span class="num">${esc(money(v, false))}</span></div>`).join("") : `<div class="muted">${esc(t("noData"))}</div>`;
   const used = vals.filter(v => v > 0).length;
   return `<div class="stack">
+  ${financeCharts()}
   <div class="card"><h3>${esc(t("last6", { c: cur() }))}</h3>${chart}<div class="small muted">${esc(t("avg", { v: money(vals.reduce((a, b) => a + b, 0) / Math.max(1, used)) }))}</div></div>
   <div class="card"><h3>${esc(t("catCompare", { m: monthName(S.month) }))}</h3>${rows ? `<table class="cmp">${rows}<tr><td><b>${esc(t("total"))}</b></td><td class="r"><b>${esc(money(c.shared, false))}</b></td><td></td>${delta(c.shared - p.shared)}</tr></table>` : `<div class="muted">${esc(t("noData"))}</div>`}</div>
   <div class="card"><h3>${esc(t("topProducts"))}</h3>${kv(top)}</div>
@@ -418,21 +424,20 @@ function analysisView() {
 function priceHistory() {
   const map = new Map();
   for (const r of S.receipts) for (const l of r.lines || []) {
-    const a = num(l.amount); const key = normKey(l.name || l.orig); if (!(a > 0) || !key) continue;
+    const a = num(l.amount); const key = normKey(l.name || l.orig); if (!(a > 0) || !key || l.adjustment || Object.values(window.I18N).some(d=>[d.diffName,d.discountName].some(n=>normKey(n)===key))) continue;
     const q = num(l.qty) > 0 ? num(l.qty) : 1, unit = l.unit === "kg" || l.unit === "l" ? l.unit : "pz";
-    const k = key + "|" + unit;
+    const k = shopKey(l.name || l.orig, unit);
     if (!map.has(k)) map.set(k, { key: k, name: (l.name || l.orig).trim(), unit, buys: [] });
     map.get(k).buys.push({ date: r.date, store: (r.store || "").trim(), price: a / q, qty: q, created: r.created_at });
   }
   const out = [];
   for (const p of map.values()) {
-    if (p.buys.length < 2) continue;
+    // Include anche articoli comprati una sola volta nel catalogo.
     p.buys.sort((a, b) => (a.date || "").localeCompare(b.date || "") || String(a.created).localeCompare(String(b.created)));
     const prices = p.buys.map(b => b.price);
     p.first = prices[0]; p.last = prices[prices.length - 1]; p.min = Math.min(...prices); p.max = Math.max(...prices);
     p.avg = prices.reduce((a, b) => a + b, 0) / prices.length; p.change = p.first ? (p.last - p.first) / p.first : 0;
-    const byStore = {}; for (const b of p.buys) { if (!b.store) continue; (byStore[b.store] = byStore[b.store] || []).push(b.price); }
-    const stores = Object.entries(byStore).map(([st, v]) => [st, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => a[1] - b[1]);
+    const stores = latestStorePrices(p).map(b => [b.store, b.price]);
     p.stores = stores; p.cheapest = stores.length > 1 && stores[0][1] < stores[stores.length - 1][1] - 0.004 ? stores[0][0] : null;
     out.push(p);
   }
@@ -468,7 +473,7 @@ function openPrice(key) {
   const l = layer(`<div class="backdrop" data-close="1"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="prT" style="max-height:88vh;overflow-y:auto">
   <h2 id="prT">${esc(p.name)}</h2>${chart}
   <div class="split2" style="grid-template-columns:1fr 1fr 1fr">${[["priceMin", p.min], ["priceAvg", p.avg], ["priceMax", p.max]].map(([k, v]) => `<div class="mini"><div class="l">${esc(t(k))}</div><div class="v">${esc(money(v, false))}${esc(u)}</div></div>`).join("")}</div>
-  ${p.stores.length > 1 ? `<div><h3 class="small muted" style="margin:4px 0">${esc(t("priceByStore"))}</h3>${p.stores.map(([st, v], i) => `<div class="kv"><span>${esc(st)}${i === 0 ? ` <span class="pill" style="background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)">${esc(t("priceBest"))}</span>` : ""}</span><span class="num">${esc(money(v, false))}${esc(u)}</span></div>`).join("")}</div>` : ""}
+  ${p.stores.length ? `<div><h3 class="small muted" style="margin:4px 0">${esc(t("priceByStore"))}</h3>${p.stores.map(([st, v], i) => `<div class="kv"><span>${esc(st)}${i === 0 ? ` <span class="pill" style="background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)">${esc(t("priceBest"))}</span>` : ""}</span><span class="num">${esc(money(v, false))}${esc(u)}</span></div>`).join("")}</div>` : ""}
   <div><h3 class="small muted" style="margin:4px 0">${esc(t("priceBuys"))}</h3>${p.buys.slice().reverse().map(b => `<div class="kv"><span>${esc(fmtDate(b.date))} · ${esc(b.store)}</span><span class="num">${esc(money(b.price, false))}${esc(u)}</span></div>`).join("")}</div>
   <button class="btn" data-close="1">${esc(t("close"))}</button></div></div>`);
   backdropClose(l);
@@ -481,7 +486,7 @@ function settingsView() {
   <label class="f" for="sn0">${esc(t("person1"))}<input class="t" id="sn0" value="${esc(N[0])}" maxlength="24"></label>
   <label class="f" for="sn1">${esc(t("person2"))}<input class="t" id="sn1" value="${esc(N[1])}" maxlength="24"></label>
   <button class="btn" data-act="savenames">${esc(t("saveNames"))}</button></div></div>
-  <div class="card"><h3>${esc(t("currency"))}</h3><select class="t" id="curSel" aria-label="${esc(t("currency"))}">${CURRENCIES.concat(CURRENCIES.includes(cur()) ? [] : [cur()]).map(c => `<option ${c === cur() ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+  <div class="card"><h3>${esc(t("currency"))}</h3><div class="pill">CHF · Franco svizzero</div><p class="small muted">Valuta della casa fissa. Puoi scegliere la valuta originale nello scontrino.</p></div>
   <div class="card"><h3>${esc(t("splitT"))}</h3><div class="small muted" style="margin-bottom:10px">${esc(t("splitText"))}</div>
   <div class="seg seg3" role="group">${[50, 60, 70].map(p => `<button data-act="splitpreset" data-p="${p}" aria-pressed="${houseShare0() === p}">${p}/${100 - p}</button>`).join("")}</div>
   <label class="f" for="splitPct" style="margin-top:10px">${esc(t("splitPctOf", { a: N[0] }))}<input class="t num" id="splitPct" inputmode="decimal" value="${houseShare0()}"></label>
@@ -502,6 +507,8 @@ function settingsView() {
 /* ================= eventi ================= */
 function onClick(ev) {
   const el = ev.target.closest("[data-act]"); if (!el) return; const a = el.dataset.act;
+  if (a === "tab" && document.activeElement) document.activeElement.blur();
+  if (a.startsWith("shop")) { shoppingAction(el,a); return; }
   if (a === "tab") { S.tab = el.dataset.tab; window.scrollTo(0, 0); render(); }
   else if (a === "mprev") { S.month = shiftMonth(S.month, -1); render(); }
   else if (a === "mnext") { S.month = shiftMonth(S.month, 1); render(); }
@@ -530,14 +537,10 @@ function onClick(ev) {
 document.addEventListener("input", ev => {
   if (!ev.target) return;
   if (ev.target.id === "splitPct") previewSplit();
+  if (ev.target.id === "shopSearch") { S.shopQuery=ev.target.value; $("shopCatalog").innerHTML=shopCatalogRows(priceHistory().filter(p=>normKey(p.name).includes(normKey(S.shopQuery)))); }
   if (ev.target.id === "priceSearch") { S.priceQuery = ev.target.value; $("priceList").innerHTML = priceRows(priceHistory(), S.priceQuery); }
 });
-async function onChange(ev) {
-  if (ev.target.id === "curSel") {
-    const { error } = await sb.from("households").update({ currency: ev.target.value }).eq("id", S.house.id);
-    if (error) toast(t("saveErr", { msg: error.message })); else { S.house.currency = ev.target.value; ev.target.blur(); render(); toast(t("currencySaved")); }
-  }
-}
+async function onChange(ev) {}
 async function saveNames() {
   const n0 = $("sn0").value.trim(), n1 = $("sn1").value.trim(); if (!n0 || !n1) { toast(t("needNames")); return; }
   document.activeElement && document.activeElement.blur();
@@ -681,12 +684,17 @@ function fromAI(res) {
     return { orig, name: String(x.name || orig).slice(0, 60), qty, unit, amount: r2(num(x.amount)), cat, ai: cat, who: "c" };
   }).filter(x => x.amount !== 0);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(res.date || "") && res.date <= today() ? res.date : today();
-  return { store: String(res.store || "").slice(0, 40), date, total: r2(num(res.total)) || r2(lines.reduce((a, b) => a + b.amount, 0)), paid_by: S.member.slot, lines };
+  return { store: String(res.store || "").slice(0, 40), date, total: r2(num(res.total)) || r2(lines.reduce((a, b) => a + b.amount, 0)), paid_by: S.member.slot, lines, original_currency: validCurrency(res.currency), fx_rate: validCurrency(res.currency) === "CHF" ? 1 : null };
 }
 function blankReceipt() { return { store: "", date: today(), total: 0, paid_by: S.member.slot, lines: [{ orig: "", name: "", amount: 0, cat: "alimentari", who: "c" }] }; }
 
 /* ================= editor scontrino ================= */
-function openEditor(r, isNew) { E = { r, isNew, confirmDel: false, customSplit: false }; renderEditor(); }
+function openEditor(r, isNew) {
+  if (!isNew) { r.original_currency = r.original_currency || "CHF"; r.fx_rate = Number(r.fx_rate || 1); r.total = r.original_total == null ? num(r.total) : Number(r.original_total); r.lines = r.lines.map(x=>({...x,amount:x.original_amount==null?num(x.amount):Number(x.original_amount)})); }
+  else if (r.original_currency === undefined) { r.original_currency="CHF"; r.fx_rate=1; }
+  E = { r, isNew, confirmDel: false, customSplit: false }; renderEditor();
+  if(isNew && r.original_currency && r.original_currency!=="CHF") fetchFx();
+}
 function renderEditor() {
   const r = E.r, N = names();
   const l = layer(`<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="edT"><div class="in">
@@ -695,8 +703,9 @@ function renderEditor() {
   <div class="card"><div class="fields">
    <label class="f full" for="edShop">${esc(t("store"))}<input class="t" id="edShop" value="${esc(r.store)}" placeholder="${esc(t("storePh"))}" maxlength="40"></label>
    <label class="f" for="edDate">${esc(t("date"))}<input class="t" id="edDate" type="date" value="${esc(r.date)}"></label>
-   <label class="f" for="edTot">${esc(t("totalPaid", { c: cur() }))}<input class="t num" id="edTot" inputmode="decimal" value="${num(r.total).toFixed(2)}"></label>
+   <label class="f" for="edTot">${esc(t("totalPaid", { c: r.original_currency || "?" }))}<input class="t num" id="edTot" inputmode="decimal" value="${num(r.total).toFixed(2)}"></label>
   </div>
+  ${currencyFields(r)}
   <div style="margin-top:12px"><div class="small muted" style="font-weight:600;margin-bottom:6px">${esc(t("whoPaid"))}</div>
   <div class="seg">${[0, 1].map(i => `<button class="p${i}" data-ed="payer" data-i="${i}" aria-pressed="${r.paid_by === i}">${esc(N[i])}</button>`).join("")}</div></div>
   <div style="margin-top:12px">${splitPicker(r)}</div></div>
@@ -709,6 +718,7 @@ function renderEditor() {
   const ov = l.querySelector(".overlay"); ov.onclick = edClick; ov.oninput = edInput; ov.onchange = edInput;
   $("edCancel").onclick = () => { E = null; closeLayer(); };
   $("edSave").onclick = saveEditor;
+  $("edFxFetch").onclick=fetchFx;
   updateSum();
 }
 const SPLIT_PRESETS = [50, 60, 40, 70, 30];
@@ -724,7 +734,8 @@ function splitPicker(r) {
 }
 function qtyText(x) {
   const q = num(x.qty); if (!(q > 0) || (q === 1 && (x.unit || "pz") === "pz")) return "";
-  return (x.unit === "kg" || x.unit === "l") ? `${q.toLocaleString(locale())} ${x.unit} × ${money(num(x.amount) / q)}/${x.unit}` : `${q} × ${money(num(x.amount) / q)}`;
+  const price = E && E.r ? `${E.r.original_currency || "?"} ${(num(x.amount)/q).toFixed(2)}` : money(num(x.amount)/q);
+  return (x.unit === "kg" || x.unit === "l") ? `${q.toLocaleString(locale())} ${x.unit} × ${price}/${x.unit}` : `${q} × ${price}`;
 }
 function lineHtml(x, i) {
   const own = [["c", t("commonShort")], [0, initial(0)], [1, initial(1)]];
@@ -733,11 +744,13 @@ function lineHtml(x, i) {
   <input class="t amt" data-f="amount" data-i="${i}" inputmode="decimal" value="${x.amount ? num(x.amount).toFixed(2) : ""}" placeholder="0.00" aria-label="${esc(t("amountAria"))} ${i + 1}">
   <button class="x" data-ed="rm" data-i="${i}" aria-label="${esc(t("removeLine"))} ${i + 1}">×</button>
   ${(x.orig && x.orig !== x.name) || qtyText(x) ? `<div class="orig">${esc([x.orig !== x.name ? x.orig : "", qtyText(x)].filter(Boolean).join(" · "))}</div>` : ""}
+  <div class="row2 quantity"><label class="f">Quantità<input class="t" data-f="qty" data-i="${i}" type="number" min="0.001" step="0.001" value="${num(x.qty)||1}"></label><label class="f">Unità<select class="t" data-f="unit" data-i="${i}">${["pz","kg","l"].map(u=>`<option ${u===(x.unit||"pz")?"selected":""}>${u}</option>`).join("")}</select></label></div>
   <div class="row2"><select class="t" data-f="cat" data-i="${i}" aria-label="${esc(t("catAria"))} ${i + 1}" style="border-left:5px solid ${catColor(x.cat)}">${CAT_KEYS.map(k => `<option value="${k}" ${k === x.cat ? "selected" : ""}>${esc(catName(k))}</option>`).join("")}</select>
   <div class="own" role="group" aria-label="${esc(t("ownerGroup"))}">${own.map(([v, lab]) => `<button class="${v === "c" ? "" : "p" + v}" data-ed="own" data-i="${i}" data-v="${v}" aria-pressed="${x.who === v}">${esc(lab)}</button>`).join("")}</div></div></div>`;
 }
 function edInput(ev) {
   const el = ev.target, r = E.r;
+  if (handleFxInput(el,ev)) return;
   if (el.id === "edShop") r.store = el.value;
   else if (el.id === "edDate") r.date = el.value;
   else if (el.id === "edTot") r.total = num(el.value);
@@ -752,6 +765,8 @@ function edInput(ev) {
     const x = r.lines[+el.dataset.i]; if (!x) return;
     if (el.dataset.f === "name") x.name = el.value;
     else if (el.dataset.f === "amount") x.amount = num(el.value);
+    else if (el.dataset.f === "qty") x.qty = num(el.value);
+    else if (el.dataset.f === "unit") x.unit = el.value;
     else if (el.dataset.f === "cat") { x.cat = el.value; el.style.borderLeftColor = catColor(x.cat); }
   }
   updateSum();
@@ -762,21 +777,23 @@ function edClick(ev) {
   else if (a === "own") { r.lines[+b.dataset.i].who = b.dataset.v === "c" ? "c" : +b.dataset.v; renderKeep(); }
   else if (a === "rm") { r.lines.splice(+b.dataset.i, 1); renderKeep(); }
   else if (a === "add") { r.lines.push({ orig: "", name: "", amount: 0, cat: "alimentari", who: "c" }); renderKeep(); const ins = document.querySelectorAll('#edLines input[data-f="name"]'); if (ins.length) ins[ins.length - 1].focus(); }
-  else if (a === "fixdiff") { const d = r2(num(r.total) - sums(r).tot); r.lines.push({ orig: "", name: t(d < 0 ? "discountName" : "diffName"), amount: d, cat: "altro", who: "c" }); renderKeep(); }
+  else if (a === "fixdiff") { const d = r2(num(r.total) - sums(r).tot); r.lines.push({ orig: "", name: t(d < 0 ? "discountName" : "diffName"), adjustment:true, amount: d, cat: "altro", who: "c" }); renderKeep(); }
   else if (a === "del") { E.confirmDel = true; renderKeep(); }
   else if (a === "nodel") { E.confirmDel = false; renderKeep(); }
   else if (a === "dodel") deleteReceipt(r.id);
 }
 function renderKeep() { const ov = document.querySelector(".overlay"); const y = ov ? ov.scrollTop : 0; renderEditor(); const nv = document.querySelector(".overlay"); if (nv) nv.scrollTop = y; }
 function updateSum() {
-  const r = E.r, N = names(), s = sums(r), P = r.paid_by === 1 ? 1 : 0, O = 1 - P;
+  const r = E.r, N = names(), converted=convertedReceipt(r), s = sums(converted), P = r.paid_by === 1 ? 1 : 0, O = 1 - P;
   const help = $("edHelp"); if (help) help.textContent = t("linesHelp", { c: t("commonShort"), split: pctLabel(receiptShare0(r)), ia: initial(0), ib: initial(1), a: N[0], b: N[1] });
-  const diff = r2(num(r.total) - s.tot), owed = s.shared * shareOf(r, O) + s.p[O]; const el = $("edSum"); if (!el) return;
+  const diff = r2(num(converted.total) - s.tot), sourceDiff=r2(num(r.total)-sums(r).tot), owed = s.shared * shareOf(r, O) + s.p[O]; const el = $("edSum"); if (!el) return;
+  const preview=$("fxPreview"); if(preview)preview.textContent=fxReady(r)?`Totale convertito: ${money(converted.total)}`:"";
+  if(!fxReady(r)){el.innerHTML='<div class="note warn">Imposta valuta e cambio per vedere i totali in CHF.</div>';return;}
   el.innerHTML = `<div class="kv"><span>${esc(t("sumLines"))}</span><span class="num">${esc(money(s.tot))}</span></div>
   <div class="kv"><span>${esc(t("shared"))}</span><span class="num">${esc(money(s.shared))}</span></div>
   ${s.p[0] ? `<div class="kv"><span>${esc(t("onlyOf", { a: N[0] }))}</span><span class="num">${esc(money(s.p[0]))}</span></div>` : ""}
   ${s.p[1] ? `<div class="kv"><span>${esc(t("onlyOf", { a: N[1] }))}</span><span class="num">${esc(money(s.p[1]))}</span></div>` : ""}
-  ${Math.abs(diff) >= 0.05 ? `<div class="note warn" style="margin-top:10px">${esc(t("diffWarn", { v: money(diff) }))}<button class="btn" style="margin-top:8px;display:block" data-ed="fixdiff">${esc(t("addDiff"))}</button></div>` : ""}
+  ${Math.abs(diff) >= 0.05 ? `<div class="note warn" style="margin-top:10px">${esc(t("diffWarn", { v: money(diff) }))}<button class="btn" style="margin-top:8px;display:block" data-ed="fixdiff" ${Math.abs(sourceDiff)<.005?"disabled":""}>${esc(t("addDiff"))}</button></div>` : ""}
   <div class="note" style="margin-top:10px">${esc(t("thisReceipt", { o: N[O], p: N[P], v: money(owed) }))}</div>`;
 }
 async function deleteReceipt(id) {
@@ -786,12 +803,16 @@ async function deleteReceipt(id) {
 }
 async function saveEditor() {
   const r = E.r;
+  if(!fxReady(r)){toast("Imposta valuta e cambio prima di salvare.");return;}
+  if(r.lines.some(x=>x.qty!=null&&!(num(x.qty)>0))){toast("Controlla le quantità.");return;}
   r.lines = r.lines.filter(x => (x.name || "").trim() || num(x.amount));
   if (!r.lines.length) { toast(t("needLine")); return; }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date || "")) r.date = today();
+  const converted=convertedReceipt(r);
   const row = {
-    household_id: S.house.id, store: (r.store || "").trim() || t("receiptDefault"), date: r.date, total: r2(num(r.total)), paid_by: r.paid_by === 1 ? 1 : 0, share0: r.share0 === null || r.share0 === undefined ? null : r2(num(r.share0)),
-    lines: r.lines.map(x => { const o = { orig: x.orig || "", name: (x.name || "").trim() || x.orig || t("item"), amount: r2(num(x.amount)), cat: validCat(x.cat), who: x.who === 0 || x.who === 1 ? x.who : "c" }; if (x.ai) o.ai = x.ai; if (num(x.qty) > 0 && (x.qty !== 1 || x.unit !== "pz")) { o.qty = num(x.qty); o.unit = x.unit || "pz"; } return o; }),
+    original_currency:r.original_currency,original_total:r2(num(r.total)),fx_rate:Number(Number(r.fx_rate).toFixed(8)),fx_date:r.fx_date||null,fx_source:r.fx_source||null,
+    household_id: S.house.id, store: (r.store || "").trim() || t("receiptDefault"), date: r.date, total: converted.total, paid_by: r.paid_by === 1 ? 1 : 0, share0: r.share0 === null || r.share0 === undefined ? null : r2(num(r.share0)),
+    lines: converted.lines.map(x => { const o = { orig: x.orig || "", name: (x.name || "").trim() || x.orig || t("item"), amount: r2(num(x.amount)), original_amount: x.original_amount, cat: validCat(x.cat), who: x.who === 0 || x.who === 1 ? x.who : "c" }; if(x.adjustment)o.adjustment=true; if (x.ai) o.ai = x.ai; if (num(x.qty) > 0 && (x.qty !== 1 || x.unit !== "pz")) { o.qty = num(x.qty); o.unit = x.unit || "pz"; } return o; }),
     updated_at: new Date().toISOString()
   };
   const btn = $("edSave"); btn.disabled = true;

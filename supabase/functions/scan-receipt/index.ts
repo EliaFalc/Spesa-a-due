@@ -42,15 +42,17 @@ function buildPrompt(lang: string, currency: string, rules: string[][]) {
 If there are several images they are consecutive parts of the same long receipt: read them in order and do not count twice a line visible in two overlapping photos.
 
 Reply with ONLY this JSON object, no other text:
-{"store": string, "date": "YYYY-MM-DD" or null, "currency": string, "total": number, "lines": [{"orig": string, "name": string, "qty": number, "unit": "pz" | "kg" | "l", "amount": number, "cat": string}]}
+{"store": string, "date": "YYYY-MM-DD" or null, "currency": "ISO 4217 code" or null, "total": number, "lines": [{"orig": string, "name": string, "qty": number, "unit": "pz" | "kg" | "l", "amount": number, "cat": string}]}
 
 Rules:
+- Determine the currency of the actual printed prices from explicit codes/symbols and store country when unambiguous. Do NOT assume the household currency. If uncertain return null. Return amounts exactly in the original currency, never convert.
+- Preserve brand, variant and package size in the product name when printed; do not confuse 500g packages with 1kg packages. Use a consistent name for the same product.
 - One entry per purchased article. "amount" is the final price of that line as printed (quantity x unit price already applied).
 - Discount lines (Aktion, Rabatt, réduction, sconto, coupon, loyalty voucher): a separate entry with NEGATIVE amount and the same "cat" as the article it refers to.
 - Leave out subtotals, totals, payment and card lines, change, VAT summaries, loyalty points.
 - "qty" is the quantity bought as printed (number of pieces, or the weight/volume for items sold by weight); use 1 when no quantity is printed. "unit" is "kg" for items sold by weight, "l" for items sold by volume, otherwise "pz".
 - "name" must not contain the quantity or weight, so the same product gets the same name on every receipt (example: "Mele Gala", not "Mele Gala 0.532 kg").
-- "orig" is the line text as printed, max 40 characters. "name" is a short, clear product name in ${language}.
+- "orig" is the line text as printed, max 80 characters. "name" is a short, clear product name in ${language}.
 - "store": the shop name as people say it (for example "Migros", "Coop", "Carrefour", "Tesco").
 - "total": the total actually paid as printed on the receipt.
 - "cat" must be exactly one of these keys:
